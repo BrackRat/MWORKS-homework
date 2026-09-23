@@ -1,0 +1,16 @@
+# MATLAB / MWORKS 自动生成
+*.asv
+*.autosave
+*.m~
+*.slxc
+slprj/
+.mw/
+codegen/
+
+# Office 临时文件（report/ 下编辑 Word/PPT 时产生）
+~$*
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
