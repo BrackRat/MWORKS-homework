@@ -40,12 +40,15 @@ MWORKS_DSP_Project/
 ├─ code/
 │   ├─ config.m
 │   ├─ signal_generation.m
+│   ├─ fft_analysis.m
 │
 ├─ data/
-│   └─ signal_data.mat
+│   ├─ signal_data.mat
+│   └─ fft_results.mat
 │
 ├─ figures/
-│   └─ signal/
+│   ├─ signal/
+│   └─ spectrum/
 │
 ├─ report/
 │
@@ -56,8 +59,11 @@ MWORKS_DSP_Project/
 
 - `config.m`
 - `signal_generation.m`
+- `fft_analysis.m`
 - `signal_data.mat` 的生成
+- `fft_results.mat` 的生成
 - 原始正弦信号、白噪声、含噪信号的时域图
+- 幅频特性曲线、相频特性曲线、加窗效果对比图
 
 ---
 
@@ -194,7 +200,41 @@ figures/signal/signal_time_domain.png
 
 ---
 
+### 6.3 `fft_analysis.m`
+
+作用：
+
+1. 加载 `signal_data.mat`；
+2. 对纯净信号与含噪信号执行 FFT；
+3. 计算双边/单边幅度谱与相位谱；
+4. 引入 Hamming 窗对比频谱泄露抑制效果；
+5. 绘制幅频特性曲线、相频特性曲线、加窗效果对比图；
+6. 分析信号与噪声的频域分布特征；
+7. 保存 FFT 结果，供滤波模块使用。
+
+运行：
+
+```matlab
+fft_analysis
+```
+
+成功后会生成：
+
+```text
+data/fft_results.mat
+figures/spectrum/spectrum_amplitude.png
+figures/spectrum/spectrum_amplitude_zoom.png
+figures/spectrum/spectrum_phase.png
+figures/spectrum/spectrum_windowing.png
+```
+
+FFT 分析将验证 50 Hz 主频，并给出噪声频域分布分析，为滤波器截止频率（80 Hz）的选取提供依据。
+
+---
+
 ## 7. 数据接口说明
+
+### 7.1 `signal_data.mat`（含噪信号生成模块输出）
 
 后续 FFT 和滤波模块必须优先使用：
 
@@ -223,25 +263,46 @@ load('data/signal_data.mat')
 | `noisePower` | 噪声功率 |
 | `snrBefore` | 滤波前信噪比 |
 
+### 7.2 `fft_results.mat`（FFT 频谱分析模块输出）
+
+滤波模块可以使用 FFT 分析结果：
+
+```text
+data/fft_results.mat
+```
+
+加载方式：
+
+```matlab
+load('data/fft_results.mat')
+```
+
+主要变量如下：
+
+| 变量名 | 含义 |
+|---|---|
+| `freqAxisSingle` | 单边频率轴 (0 ~ Fs/2) |
+| `cleanAmpSingle` | 纯净信号单边幅度谱 |
+| `noisyAmpSingle` | 含噪信号单边幅度谱 |
+| `windowedAmpSingle` | 加窗含噪信号单边幅度谱 |
+| `cleanPhaseSingle` | 纯净信号单边相位谱 |
+| `noisyPhaseSingle` | 含噪信号单边相位谱 |
+| `hammingWin` | Hamming 窗序列 |
+| `noisyWindowed` | 加窗后的含噪信号 |
+| `cleanPeakFreq` | 纯净信号主频峰值位置 |
+| `noisyPeakFreq` | 含噪信号主频峰值位置 |
+
 ### 协作要求
 
-A 和 B **不要重新生成噪声**，应直接加载 `signal_data.mat`。
-
-这样可以确保：
-
-- FFT 分析使用的信号；
-- 数字滤波使用的信号；
-- 最终总结报告中的信号；
-
-全部来自同一组实验数据。
+所有成员 **不要重新生成噪声**，应直接加载 `signal_data.mat`。滤波模块如需频谱数据，请直接加载 `fft_results.mat`。
 
 ---
 
 ## 8. 后续模块计划
 
-### 8.1 FFT 频谱分析
+### 8.1 ~~FFT 频谱分析~~ ✓ 已完成
 
-负责人：A
+负责人：周民宽
 
 文件：
 
@@ -249,13 +310,7 @@ A 和 B **不要重新生成噪声**，应直接加载 `signal_data.mat`。
 code/fft_analysis.m
 ```
 
-主要任务：
-
-- 加载 `signal_data.mat`；
-- 对原始信号与含噪信号执行 FFT；
-- 绘制单边幅度谱；
-- 验证 50 Hz 主频；
-- 保存频谱分析结果与图片。
+状态：已完成，输出至 `data/fft_results.mat` 和 `figures/spectrum/`。
 
 ---
 
@@ -384,14 +439,20 @@ signal generation.m
 [√] 项目目录建立
 [√] config.m
 [√] signal_generation.m
+[√] fft_analysis.m
 [√] 原始正弦信号生成
 [√] 高斯白噪声生成
 [√] 含噪正弦信号生成
 [√] 固定随机数种子
 [√] 信号数据保存
 [√] 时域图生成
+[√] FFT 频谱分析
+[√] 幅频特性曲线
+[√] 相频特性曲线
+[√] Hamming 窗频谱泄露对比
+[√] 频域噪声分布分析
+[√] fft_results.mat 输出
 
-[ ] FFT 频谱分析
 [ ] 数字滤波
 [ ] 滤波前后频谱对比
 [ ] SNR / MSE 结果评价
