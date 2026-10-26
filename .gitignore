@@ -1,4 +1,4 @@
-# MATLAB / MWORKS 自动生成
+# MWORKS / editor temporary files
 *.asv
 *.autosave
 *.m~
@@ -6,11 +6,29 @@
 slprj/
 .mw/
 codegen/
-
-# Office 临时文件（report/ 下编辑 Word/PPT 时产生）
 ~$*
-
-# 系统
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Reproducible local outputs; shared input MAT files remain versioned.
+/data/filter_results.mat
+/data/evaluation_results.mat
+/data/fir_iir_comparison.mat
+/figures/filter/
+/report/*.csv
+/report/*.txt
+/verification/*.log
+/tests/*_results.txt
+/tests/fir_iir_comparison_checks.txt
+/tests/mat_roundtrip.mat
+
+# Reports contain personal member details and are submitted separately.
+/report/*.doc
+/report/*.docx
+/README_original.md
+
+# Machine-specific runtime state
+.syslab/
+.julia/
+*.zip
