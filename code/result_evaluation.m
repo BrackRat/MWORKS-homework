@@ -1,95 +1,164 @@
-function evaluation = result_evaluation(projectRoot)
-% 曾科然 统一评价与参数实验汇总  MWORKS Syslab M语言
-if nargin < 1
-    projectRoot=fileparts(fileparts(mfilename('fullpath')));
-end
-F=load(fullfile(projectRoot,'data','filter_results.mat'));
-reportDir=fullfile(projectRoot,'report');
-figureDir=fullfile(projectRoot,'figures','filter');
-if ~exist(reportDir,'dir'), mkdir(reportDir); end
-if ~exist(figureDir,'dir'), mkdir(figureDir); end
-metricColumns=F.metricColumns;
-allMainMetrics=[F.baselineMetrics;F.mainMetrics];
-parameterMetrics=F.parameterMetrics;
-zeng_write_csv(fullfile(reportDir,'main_metrics.csv'),metricColumns,allMainMetrics);
-zeng_write_csv(fullfile(reportDir,'parameter_comparison.csv'),metricColumns,parameterMetrics);
+%% =========================================================
+% 04
+% result_evaluation.m
+% 功能：
+% 1. 加载原始信号数据与滤波结果
+% 2. 计算滤波前后的 SNR（信噪比）与 MSE（均方误差）
+% 3. 对比因果滤波与零相位滤波的效果
+% 4. 比较不同滤波器阶数、截止频率对降噪效果的影响
+% 5. 绘制误差对比图与参数对比图
+% 6. 保存评价结果
+% ==========================================================
 
-orders=F.orders; cutoffs=F.cutoffs;
-offlineSnr=zeros(length(orders),length(cutoffs));
-offlineGain=zeros(length(orders),length(cutoffs));
-offlineMse=zeros(length(orders),length(cutoffs));
-causalSnr=zeros(length(orders),length(cutoffs));
-for oi=1:length(orders)
-    for ci=1:length(cutoffs)
-        sel=parameterMetrics(:,1)==orders(oi) & parameterMetrics(:,2)==cutoffs(ci) & parameterMetrics(:,3)==2 & parameterMetrics(:,4)==1;
-        r=parameterMetrics(sel,:);
-        offlineSnr(oi,ci)=r(1,7); offlineGain(oi,ci)=r(1,9); offlineMse(oi,ci)=r(1,6);
-        sel=parameterMetrics(:,1)==orders(oi) & parameterMetrics(:,2)==cutoffs(ci) & parameterMetrics(:,3)==1 & parameterMetrics(:,4)==1;
-        r=parameterMetrics(sel,:); causalSnr(oi,ci)=r(1,7);
+%% 1. 加载统一实验数据与滤波结果
+
+load('data/signal_data.mat');
+load('data/filter_results.mat');
+
+fprintf('========================================\n');
+fprintf('滤波结果评价\n');
+fprintf('========================================\n');
+
+
+%% 2. 计算滤波前后的 MSE 与 SNR
+
+% SNR = 10*log10(原始信号功率 / 误差功率)，误差 = 输出 - 原始纯净信号
+errorBefore = noisySignal - cleanSignal;
+errorAfter = filteredSignal - cleanSignal;
+errorCausal = filteredCausal - cleanSignal;
+
+mseBefore = mean(errorBefore.^2);
+mseAfter = mean(errorAfter.^2);
+mseCausal = mean(errorCausal.^2);
+
+snrAfter = 10 * log10(signalPower / mseAfter);
+snrCausal = 10 * log10(signalPower / mseCausal);
+snrGain = snrAfter - snrBefore;
+
+fprintf('\n----------------------------------------\n');
+fprintf('滤波前后指标对比（%d 阶，截止 %.0f Hz）\n', filterOrder, cutoffFreq);
+fprintf('----------------------------------------\n');
+fprintf('%-24s %10s %10s\n', '', 'SNR / dB', 'MSE');
+fprintf('%-24s %10.4f %10.6f\n', '滤波前（含噪信号）', snrBefore, mseBefore);
+fprintf('%-24s %10.4f %10.6f\n', '因果滤波 filter', snrCausal, mseCausal);
+fprintf('%-24s %10.4f %10.6f\n', '零相位滤波 filtfilt', snrAfter, mseAfter);
+fprintf('零相位滤波 SNR 提升：%.4f dB\n', snrGain);
+
+
+%% 3. 不同滤波器参数对比（零相位滤波）
+
+orderList = [2 4 6];
+cutoffList = [60 80 100 120];
+snrTable = zeros(length(orderList), length(cutoffList));
+
+for i = 1:length(orderList)
+    for j = 1:length(cutoffList)
+        [bTest, aTest] = butter(orderList(i), cutoffList(j) / (Fs/2));
+        yTest = filtfilt(bTest, aTest, noisySignal);
+        snrTable(i, j) = 10 * log10(signalPower / mean((yTest - cleanSignal).^2));
     end
 end
-figParam=figure('Name','Zeng Keran Parameter Comparison','Position',[140 140 1100 820]);
-subplot(2,2,1); plot(cutoffs,offlineSnr(1,:),'-o','LineWidth',1.1); hold on;
-plot(cutoffs,offlineSnr(2,:),'-s','LineWidth',1.1); plot(cutoffs,offlineSnr(3,:),'-^','LineWidth',1.1);
-grid on; title('Offline SNR after excluding both edges'); xlabel('Prototype cutoff / Hz'); ylabel('Reconstruction SNR / dB'); legend('Order 2','Order 4','Order 6');
-subplot(2,2,2); plot(cutoffs,offlineGain(1,:),'-o','LineWidth',1.1); hold on;
-plot(cutoffs,offlineGain(2,:),'-s','LineWidth',1.1); plot(cutoffs,offlineGain(3,:),'-^','LineWidth',1.1);
-grid on; title('Measured 50 Hz amplitude retention'); xlabel('Prototype cutoff / Hz'); ylabel('Output amplitude / clean amplitude'); legend('Order 2','Order 4','Order 6');
-subplot(2,2,3); plot(cutoffs,offlineMse(1,:),'-o','LineWidth',1.1); hold on;
-plot(cutoffs,offlineMse(2,:),'-s','LineWidth',1.1); plot(cutoffs,offlineMse(3,:),'-^','LineWidth',1.1);
-grid on; title('Offline MSE after excluding both edges'); xlabel('Prototype cutoff / Hz'); ylabel('MSE'); legend('Order 2','Order 4','Order 6');
-subplot(2,2,4); plot(cutoffs,causalSnr(1,:),'-o','LineWidth',1.1); hold on;
-plot(cutoffs,causalSnr(2,:),'-s','LineWidth',1.1); plot(cutoffs,causalSnr(3,:),'-^','LineWidth',1.1);
-grid on; title('Causal SNR includes uncompensated phase delay'); xlabel('Prototype cutoff / Hz'); ylabel('Reconstruction SNR / dB'); legend('Order 2','Order 4','Order 6');
-saveas(figParam,fullfile(figureDir,'filter_parameter_comparison.png'));
 
-% 排名只对本条给定记录成立，不将观察到的最优值替换小组主参数。
-sel=parameterMetrics(:,3)==2 & parameterMetrics(:,4)==1;
-offlineTrimMetrics=parameterMetrics(sel,:);
-[bestSnr,bestIndex]=max(offlineTrimMetrics(:,7));
-bestRow=offlineTrimMetrics(bestIndex,:);
-summaryId=fopen(fullfile(reportDir,'evaluation_summary.txt'),'w');
-assert(summaryId>=0,'Cannot create evaluation summary');
-fprintf(summaryId,'Zeng Keran digital filtering evaluation\n');
-fprintf(summaryId,'MWORKS Syslab M-language, shared data/signal_data.mat, no noise regeneration.\n');
-fprintf(summaryId,'Main design: Butterworth prototype order %d, cutoff %.0f Hz.\n',F.mainOrder,F.mainCutoff);
-fprintf(summaryId,'mode: 0=input, 1=causal filter, 2=offline forward-backward filtfilt.\n');
-fprintf(summaryId,'segment: 0=full length, 1=exclude %.3f s at both ends.\n',F.trimSeconds);
-fprintf(summaryId,'SNR uses output-clean reconstruction error and includes amplitude/phase distortion.\n');
-fprintf(summaryId,'No time alignment or gain compensation is applied.\n');
-fprintf(summaryId,'Offline processing uses the whole record and has squared magnitude response with doubled effective order.\n\n');
-for ri=1:size(allMainMetrics,1)
-    r=allMainMetrics(ri,:);
-    fprintf(summaryId,'mode=%d segment=%d samples=%d MSE=%.10g SNR=%.6f dB gain=%.6f phase=%.6f degree HF_noise_power=%.10g\n', ...
-        r(3),r(4),r(5),r(6),r(7),r(9),r(10),r(16));
-end
-fprintf(summaryId,'\nHighest observed offline trimmed SNR among 12 designs: order %d cutoff %.0f Hz, SNR %.6f dB.\n',bestRow(1),bestRow(2),bestSnr);
-fprintf(summaryId,'This is an exploratory result on one fixed noise record, not a general optimum.\n');
-fprintf(summaryId,'Lower cutoff reduces noise but can attenuate 50 Hz; higher order sharpens transition and changes causal phase.\n');
-fprintf(summaryId,'Trimming reduces edge influence but does not eliminate every possible boundary or phase effect.\n');
-fprintf(summaryId,'HF_noise_power sums FFT power above %.0f Hz of filtered(noisy)-filtered(clean), using two-sided Parseval normalization.\n',F.highFreqThreshold);
-fprintf(summaryId,'clean_distortion_MSE measures filtered(clean)-clean separately from the remaining noise.\n');
-fprintf(summaryId,'Columns theory_gain_f0 and theory_phase_deg are steady-state predictions; measured values use sine/cosine/DC fitting.\n');
-fclose(summaryId);
-save(fullfile(projectRoot,'data','evaluation_results.mat'),'metricColumns','allMainMetrics','parameterMetrics', ...
-    'orders','cutoffs','offlineSnr','offlineGain','offlineMse','causalSnr','bestRow');
-evaluation=load(fullfile(projectRoot,'data','evaluation_results.mat'));
-fprintf('Evaluation complete: report/main_metrics.csv and report/parameter_comparison.csv\n');
+fprintf('\n----------------------------------------\n');
+fprintf('不同参数下零相位滤波 SNR / dB\n');
+fprintf('----------------------------------------\n');
+fprintf('%8s', '阶数');
+fprintf('%10.0f Hz', cutoffList);
+fprintf('\n');
+for i = 1:length(orderList)
+    fprintf('%8d', orderList(i));
+    fprintf('%13.4f', snrTable(i, :));
+    fprintf('\n');
 end
 
-function zeng_write_csv(filename,columns,values)
-fid=fopen(filename,'w'); assert(fid>=0,'Cannot open CSV');
-for ci=1:length(columns)
-    if ci>1, fprintf(fid,','); end
-    fprintf(fid,'%s',columns{ci});
+[bestSnr, bestIdx] = max(snrTable(:));
+[bestI, bestJ] = ind2sub(size(snrTable), bestIdx);
+fprintf('本组数据下 SNR 最高：%d 阶，截止 %.0f Hz，SNR = %.4f dB\n', ...
+    orderList(bestI), cutoffList(bestJ), bestSnr);
+
+
+%% 4. 输出分析结论
+
+fprintf('\n分析结论：\n');
+fprintf('  零相位滤波后 SNR 由 %.2f dB 提升至 %.2f dB，MSE 由 %.4f 降至 %.4f，\n', ...
+    snrBefore, snrAfter, mseBefore, mseAfter);
+fprintf('  说明低通滤波有效抑制了 %.0f Hz 以上的高频噪声。\n', cutoffFreq);
+fprintf('  因果滤波存在相位延迟，输出与原始信号错位，因此按误差计算的 SNR 偏低。\n');
+fprintf('  截止频率过低会衰减 %.0f Hz 有效信号，过高则保留更多噪声。\n', f0);
+
+
+%% 5. 建立图片文件夹
+
+if ~exist('figures/evaluation', 'dir')
+    mkdir('figures/evaluation');
 end
-fprintf(fid,'\n');
-for ri=1:size(values,1)
-    for ci=1:size(values,2)
-        if ci>1, fprintf(fid,','); end
-        fprintf(fid,'%.12g',values(ri,ci));
-    end
-    fprintf(fid,'\n');
-end
-fclose(fid);
-end
+
+
+%% 6. 绘制滤波前后误差对比图
+
+figError = figure('Name', 'Error Comparison');
+
+subplot(2,1,1);
+plot(t, errorBefore, 'Color', [0.65 0.65 0.65]);
+hold on;
+plot(t, errorAfter, 'r', 'LineWidth', 1);
+grid on;
+xlabel('Time / s');
+ylabel('Error');
+title('Error vs Clean Signal: Before vs After Filtering');
+legend('Before (Noisy - Clean)', 'After (Filtered - Clean)');
+xlim([0 0.2]);
+
+subplot(2,1,2);
+plot(t, cleanSignal, 'k', 'LineWidth', 1);
+hold on;
+plot(t, filteredSignal, 'r--', 'LineWidth', 1);
+grid on;
+xlabel('Time / s');
+ylabel('Amplitude');
+title(sprintf('Filtered Signal vs Original (SNR %.2f dB -> %.2f dB)', snrBefore, snrAfter));
+legend('Clean', 'Filtered');
+xlim([0 0.2]);
+
+
+%% 7. 绘制参数对比图
+
+figParam = figure('Name', 'Parameter Comparison');
+
+plot(cutoffList, snrTable(1,:), '-o', 'LineWidth', 1);
+hold on;
+plot(cutoffList, snrTable(2,:), '-s', 'LineWidth', 1);
+plot(cutoffList, snrTable(3,:), '-^', 'LineWidth', 1);
+grid on;
+xlabel('Cutoff Frequency / Hz');
+ylabel('SNR / dB');
+title('Zero-Phase Butterworth: SNR vs Cutoff Frequency');
+legend('Order 2', 'Order 4', 'Order 6');
+
+
+%% 8. 保存所有图片
+
+saveas(figError, 'figures/evaluation/evaluation_error.png');
+saveas(figParam, 'figures/evaluation/evaluation_parameter.png');
+
+fprintf('\n评价图已保存至：figures/evaluation/\n');
+
+
+%% 9. 保存评价结果
+
+save('data/evaluation_results.mat', ...
+    'snrBefore', ...
+    'snrAfter', ...
+    'snrCausal', ...
+    'snrGain', ...
+    'mseBefore', ...
+    'mseAfter', ...
+    'mseCausal', ...
+    'orderList', ...
+    'cutoffList', ...
+    'snrTable');
+
+fprintf('评价结果已保存至：data/evaluation_results.mat\n');
+fprintf('========================================\n');
+fprintf('滤波结果评价完成\n');
+fprintf('========================================\n');
