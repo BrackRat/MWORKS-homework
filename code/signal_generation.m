@@ -66,29 +66,41 @@ fprintf('========================================\n');
 
 fig1 = figure;
 
-subplot(3,1,1);
-plot(t, cleanSignal);
-grid on;
-xlabel('Time / s');
-ylabel('Amplitude');
-title('Original Sine Signal');
-xlim([0 0.2]);
+plot_style;
+set(fig1, 'Color', 'w', 'Position', figWide);
+tiledlayout(3, 1, 'TileSpacing', 'loose', 'Padding', 'compact');
 
-subplot(3,1,2);
-plot(t, noise);
+nexttile;
+plot(t, cleanSignal, 'Color', colorInk, 'LineWidth', lineMain);
 grid on;
-xlabel('Time / s');
-ylabel('Amplitude');
-title('Gaussian White Noise');
+ylabel('幅值');
+title(sprintf('(a) 原始正弦信号（f0 = %.0f Hz，A = %.0f）', f0, A));
 xlim([0 0.2]);
+ylim([-1.3 1.3]);
+styleAxes(gca);
 
-subplot(3,1,3);
-plot(t, noisySignal);
+nexttile;
+plot(t, noise, 'Color', colorMuted, 'LineWidth', lineThin);
 grid on;
-xlabel('Time / s');
-ylabel('Amplitude');
-title('Noisy Sine Signal');
+ylabel('幅值');
+title(sprintf('(b) 高斯白噪声（标准差 %.1f）', noiseAmp));
 xlim([0 0.2]);
+styleAxes(gca);
+
+nexttile;
+plot(t, noisySignal, 'Color', colorGray, 'LineWidth', lineThin);
+hold on;
+plot(t, cleanSignal, '--', 'Color', colorInk, 'LineWidth', lineThin);
+grid on;
+xlabel('时间 t / s');
+ylabel('幅值');
+title(sprintf('(c) 含噪正弦信号（SNR = %.2f dB）', snrBefore));
+lg = legend({'含噪信号', '原始信号'}, 'Location', 'northeast', 'NumColumns', 2);
+styleLegend(lg);
+xlim([0 0.2]);
+ylim([-2.2 3.0]);
+set(gca, 'YTick', [-2 -1 0 1 2]);
+styleAxes(gca);
 
 
 %% 8. 建立数据与图片文件夹
@@ -128,7 +140,7 @@ save('data/signal_data.mat', ...
 
 %% 10. 保存时域图片
 
-saveas(fig1, 'figures/signal/signal_time_domain.png');
+exportgraphics(fig1, 'figures/signal/signal_time_domain.png', 'Resolution', exportDPI);
 
 
 fprintf('\n信号数据已保存至：data/signal_data.mat\n');

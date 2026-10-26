@@ -139,115 +139,164 @@ end
 
 %% 8. 绘制幅频特性曲线（纯净信号 vs 含噪信号 vs 加窗信号）
 
-figAmp = figure('Name', 'Amplitude Spectrum');
+plot_style;
 
-subplot(3,1,1);
-plot(freqAxisSingle, cleanAmpSingle, 'b', 'LineWidth', 1);
-grid on;
-xlabel('Frequency / Hz');
-ylabel('Amplitude');
-title('Clean Sine Signal - Single-Sided Amplitude Spectrum');
-xlim([0 Fs/2]);
+figAmp = figure('Name', 'Amplitude Spectrum', 'Color', 'w', 'Position', figWide);
+tiledlayout(3, 1, 'TileSpacing', 'loose', 'Padding', 'compact');
 
-subplot(3,1,2);
-plot(freqAxisSingle, noisyAmpSingle, 'r', 'LineWidth', 1);
-grid on;
-xlabel('Frequency / Hz');
-ylabel('Amplitude');
-title('Noisy Sine Signal - Single-Sided Amplitude Spectrum');
-xlim([0 Fs/2]);
-
-subplot(3,1,3);
-plot(freqAxisSingle, noisyAmpSingle, 'r', 'LineWidth', 0.8);
+nexttile;
+plot(freqAxisSingle, cleanAmpSingle, 'Color', colorInk, 'LineWidth', lineMain);
 hold on;
-plot(freqAxisSingle, windowedAmpSingle, 'g', 'LineWidth', 1);
+text(cleanPeakFreq + 8, cleanPeak * 0.9, sprintf('%.0f Hz，幅值 %.2f', cleanPeakFreq, cleanPeak), ...
+    'FontName', fontName, 'FontSize', legendFontSize, 'Color', colorMuted);
 grid on;
-xlabel('Frequency / Hz');
-ylabel('Amplitude');
-title('Noisy Signal: Rectangular vs Hamming Window');
-legend('No Window (Rectangular)', 'Hamming Window');
+ylabel('幅值');
+title('(a) 原始信号单边幅度谱');
 xlim([0 Fs/2]);
+ylim([0 1.15]);
+styleAxes(gca);
+
+nexttile;
+plot(freqAxisSingle, noisyAmpSingle, 'Color', colorMuted, 'LineWidth', lineThin);
+hold on;
+text(noisyPeakFreq + 8, noisyPeak * 0.9, sprintf('%.0f Hz，幅值 %.2f', noisyPeakFreq, noisyPeak), ...
+    'FontName', fontName, 'FontSize', legendFontSize, 'Color', colorMuted);
+grid on;
+ylabel('幅值');
+title('(b) 含噪信号单边幅度谱');
+xlim([0 Fs/2]);
+ylim([0 1.15]);
+styleAxes(gca);
+
+nexttile;
+plot(freqAxisSingle, noisyAmpSingle, 'Color', colorGray, 'LineWidth', lineThin);
+hold on;
+plot(freqAxisSingle, windowedAmpSingle, 'Color', colorAqua, 'LineWidth', lineMain);
+grid on;
+xlabel('频率 f / Hz');
+ylabel('幅值');
+title('(c) 矩形窗与 Hamming 窗幅度谱对比');
+lg = legend({'矩形窗（不加窗）', 'Hamming 窗'}, 'Location', 'northeast');
+styleLegend(lg);
+xlim([0 Fs/2]);
+ylim([0 1.15]);
+styleAxes(gca);
 
 
 %% 9. 绘制局部放大图（聚焦主频区域）
 
-figAmpZoom = figure('Name', 'Amplitude Spectrum - Zoom');
+figAmpZoom = figure('Name', 'Amplitude Spectrum - Zoom', 'Color', 'w', 'Position', figTall);
+tiledlayout(2, 1, 'TileSpacing', 'loose', 'Padding', 'compact');
 
-subplot(2,1,1);
-plot(freqAxisSingle, noisyAmpSingle, 'r', 'LineWidth', 1);
-grid on;
-xlabel('Frequency / Hz');
-ylabel('Amplitude');
-title('Noisy Signal - Spectrum near f_0 = 50 Hz');
-xlim([20 80]);
-
-subplot(2,1,2);
-plot(freqAxisSingle, noisyAmpSingle, 'r', 'LineWidth', 0.8);
+nexttile;
+plot(freqAxisSingle, noisyAmpSingle, '-o', 'Color', colorMuted, 'LineWidth', lineThin, ...
+    'MarkerSize', 3, 'MarkerFaceColor', colorMuted);
 hold on;
-plot(freqAxisSingle, windowedAmpSingle, 'g', 'LineWidth', 1);
+xline(f0, '--', 'Color', colorMuted);
 grid on;
-xlabel('Frequency / Hz');
-ylabel('Amplitude');
-title('Noisy Signal: Rectangular vs Hamming (Zoom)');
-legend('Rectangular Window', 'Hamming Window');
+ylabel('幅值');
+title(sprintf('(a) 含噪信号在 f0 = %.0f Hz 附近的幅度谱', f0));
 xlim([20 80]);
+ylim([0 1.1]);
+styleAxes(gca);
+
+nexttile;
+plot(freqAxisSingle, noisyAmpSingle, '-o', 'Color', colorGray, 'LineWidth', lineThin, ...
+    'MarkerSize', 3, 'MarkerFaceColor', colorGray);
+hold on;
+plot(freqAxisSingle, windowedAmpSingle, '-o', 'Color', colorAqua, 'LineWidth', lineMain, ...
+    'MarkerSize', 3, 'MarkerFaceColor', colorAqua);
+grid on;
+xlabel('频率 f / Hz');
+ylabel('幅值');
+title('(b) 矩形窗与 Hamming 窗对比（局部放大）');
+lg = legend({'矩形窗', 'Hamming 窗'}, 'Location', 'northeast');
+styleLegend(lg);
+xlim([20 80]);
+ylim([0 1.1]);
+styleAxes(gca);
 
 
 %% 10. 绘制相频特性曲线
 
-figPhase = figure('Name', 'Phase Spectrum');
+% 幅值近似为 0 的频点相位没有物理意义，用散点表示，并标出主频处的相位
+[f0Dist, f0Idx] = min(abs(freqAxisSingle - f0));
 
-subplot(2,1,1);
-plot(freqAxisSingle, cleanPhaseSingle * 180/pi, 'b', 'LineWidth', 1);
-grid on;
-xlabel('Frequency / Hz');
-ylabel('Phase / \circ');
-title('Clean Signal - Single-Sided Phase Spectrum');
-xlim([0 Fs/2]);
+figPhase = figure('Name', 'Phase Spectrum', 'Color', 'w', 'Position', figTall);
+tiledlayout(2, 1, 'TileSpacing', 'loose', 'Padding', 'compact');
 
-subplot(2,1,2);
-plot(freqAxisSingle, noisyPhaseSingle * 180/pi, 'r', 'LineWidth', 1);
+nexttile;
+plot(freqAxisSingle, cleanPhaseSingle * 180/pi, '.', 'Color', colorGray, 'MarkerSize', 5);
+hold on;
+plot(f0, cleanPhaseSingle(f0Idx) * 180/pi, 'o', 'Color', colorInk, ...
+    'MarkerFaceColor', colorInk, 'MarkerSize', 6);
+text(f0 + 10, cleanPhaseSingle(f0Idx) * 180/pi, ...
+    sprintf('%.0f Hz：%.1f°', f0, cleanPhaseSingle(f0Idx) * 180/pi), ...
+    'FontName', fontName, 'FontSize', legendFontSize, 'Color', colorInk);
 grid on;
-xlabel('Frequency / Hz');
-ylabel('Phase / \circ');
-title('Noisy Signal - Single-Sided Phase Spectrum');
+ylabel('相位 / °');
+title('(a) 原始信号单边相位谱');
 xlim([0 Fs/2]);
+ylim([-200 200]);
+set(gca, 'YTick', -180:90:180);
+styleAxes(gca);
+
+nexttile;
+plot(freqAxisSingle, noisyPhaseSingle * 180/pi, '.', 'Color', colorGray, 'MarkerSize', 5);
+hold on;
+plot(f0, noisyPhaseSingle(f0Idx) * 180/pi, 'o', 'Color', colorInk, ...
+    'MarkerFaceColor', colorInk, 'MarkerSize', 6);
+text(f0 + 10, noisyPhaseSingle(f0Idx) * 180/pi, ...
+    sprintf('%.0f Hz：%.1f°', f0, noisyPhaseSingle(f0Idx) * 180/pi), ...
+    'FontName', fontName, 'FontSize', legendFontSize, 'Color', colorInk);
+grid on;
+xlabel('频率 f / Hz');
+ylabel('相位 / °');
+title('(b) 含噪信号单边相位谱');
+xlim([0 Fs/2]);
+ylim([-200 200]);
+set(gca, 'YTick', -180:90:180);
+styleAxes(gca);
 
 
 %% 11. 绘制加窗前后时域对比图
 
-figWindow = figure('Name', 'Windowing Effect');
+figWindow = figure('Name', 'Windowing Effect', 'Color', 'w', 'Position', figWide);
+tiledlayout(3, 1, 'TileSpacing', 'loose', 'Padding', 'compact');
 
-subplot(3,1,1);
-plot(t, noisySignal, 'r', 'LineWidth', 0.8);
+nexttile;
+plot(t, noisySignal, 'Color', colorMuted, 'LineWidth', lineThin);
 grid on;
-xlabel('Time / s');
-ylabel('Amplitude');
-title('Noisy Signal - Rectangular Window (No Windowing)');
-xlim([0 0.2]);
+ylabel('幅值');
+title('(a) 含噪信号（矩形窗，即不加窗）');
+xlim([0 duration]);
+styleAxes(gca);
 
-subplot(3,1,2);
-plot(t, hammingWin, 'k', 'LineWidth', 1);
+nexttile;
+plot(t, hammingWin, 'Color', colorInk, 'LineWidth', lineMain);
 grid on;
-xlabel('Time / s');
-ylabel('Window Value');
-title('Hamming Window');
+ylabel('窗函数值');
+title(sprintf('(b) Hamming 窗（N = %d）', N));
+xlim([0 duration]);
+ylim([0 1.1]);
+styleAxes(gca);
 
-subplot(3,1,3);
-plot(t, noisyWindowed, 'g', 'LineWidth', 0.8);
+nexttile;
+plot(t, noisyWindowed, 'Color', colorAqua, 'LineWidth', lineThin);
 grid on;
-xlabel('Time / s');
-ylabel('Amplitude');
-title('Noisy Signal - Hamming Windowed');
-xlim([0 0.2]);
+xlabel('时间 t / s');
+ylabel('幅值');
+title('(c) 加 Hamming 窗后的含噪信号');
+xlim([0 duration]);
+styleAxes(gca);
 
 
 %% 12. 保存所有图片
 
-saveas(figAmp, 'figures/spectrum/spectrum_amplitude.png');
-saveas(figAmpZoom, 'figures/spectrum/spectrum_amplitude_zoom.png');
-saveas(figPhase, 'figures/spectrum/spectrum_phase.png');
-saveas(figWindow, 'figures/spectrum/spectrum_windowing.png');
+exportgraphics(figAmp, 'figures/spectrum/spectrum_amplitude.png', 'Resolution', exportDPI);
+exportgraphics(figAmpZoom, 'figures/spectrum/spectrum_amplitude_zoom.png', 'Resolution', exportDPI);
+exportgraphics(figPhase, 'figures/spectrum/spectrum_phase.png', 'Resolution', exportDPI);
+exportgraphics(figWindow, 'figures/spectrum/spectrum_windowing.png', 'Resolution', exportDPI);
 
 fprintf('\n频谱图已保存至：figures/spectrum/\n');
 

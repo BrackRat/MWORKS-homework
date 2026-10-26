@@ -42,7 +42,8 @@ MWORKS_DSP_Project/
 │   ├─ signal_generation.m
 │   ├─ fft_analysis.m
 │   ├─ filter_processing.m
-│   └─ result_evaluation.m
+│   ├─ result_evaluation.m
+│   └─ plot_style.m
 │
 ├─ data/
 │   ├─ signal_data.mat
@@ -292,19 +293,43 @@ result_evaluation
 
 ```text
 data/evaluation_results.mat
+figures/evaluation/evaluation_metrics.png
 figures/evaluation/evaluation_error.png
 figures/evaluation/evaluation_parameter.png
 ```
 
-当前实验结果（4 阶 Butterworth，截止 80 Hz）：
+**表 1  滤波前后指标对比**（4 阶 Butterworth，截止 80 Hz）
 
 | 信号 | SNR / dB | MSE |
-|---|---:|---:|
+|:---|---:|---:|
 | 滤波前（含噪信号） | 5.02 | 0.1574 |
-| 因果滤波 `filter` | -3.78 | 1.1927 |
-| 零相位滤波 `filtfilt` | 13.57 | 0.0220 |
+| 因果滤波 `filter` | −3.78 | 1.1927 |
+| 零相位滤波 `filtfilt` | **13.57** | **0.0220** |
 
-零相位滤波后 SNR 提升约 8.55 dB。因果滤波输出与原始信号存在相位错位，因此按误差计算的 SNR 反而下降，这并不代表它没有滤除噪声（频谱图中高频噪声同样被明显抑制）。
+零相位滤波后 SNR 提升约 8.55 dB。因果滤波输出与原始信号存在约 5.5 ms 的相位延迟，因此按误差计算的 SNR 反而下降。这并不代表它没有滤除噪声，频谱图中高频噪声同样被明显抑制。
+
+**表 2  不同参数下零相位滤波的 SNR / dB**（加粗为本实验参数）
+
+| 阶数 | 60 Hz | 80 Hz | 100 Hz | 120 Hz |
+|:---:|---:|---:|---:|---:|
+| 2 | 9.27 | 13.10 | 12.93 | 12.14 |
+| 4 | 12.58 | **13.57** | 12.48 | 11.70 |
+| 6 | 14.45 | 13.29 | 12.32 | 11.56 |
+
+截止频率过低会衰减 50 Hz 有效信号，过高则保留更多噪声。本组数据下 6 阶、60 Hz 的 SNR 最高，但这只是单条噪声记录上的结果，主参数仍保持 4 阶、80 Hz。
+
+---
+
+### 6.6 `plot_style.m`
+
+作用：全组统一绘图风格，四个绘图脚本在绘图前都会调用 `plot_style;`。
+
+- **配色固定**：同一种信号在所有图中颜色一致。原始信号为深灰，含噪信号为浅灰，零相位滤波为蓝色，因果滤波为橙色，加窗信号为青绿色；阶数等有序变量用同一色系由浅到深表示。
+- **字体**：图中文字统一为中文，字体为微软雅黑（`Microsoft YaHei`），字号 10。
+- **版式**：多子图使用 `tiledlayout`，子图标题以 (a)(b)(c) 编号；网格线弱化，图例无边框。
+- **导出**：使用 `exportgraphics` 以 300 dpi 导出 PNG，可直接用于报告。
+
+如需调整全组图表风格，只修改 `plot_style.m` 即可。
 
 ---
 
@@ -525,6 +550,7 @@ signal generation.m
 - `fft_analysis.m`：由 A 维护；
 - `filter_processing.m`：由 B 维护；
 - `result_evaluation.m`：由 B 维护；
+- `plot_style.m`：全组统一绘图风格，修改前先在组内商量；
 - 所有人均使用同一个 `signal_data.mat`。
 
 如果需要修改核心实验参数，应先在小组内统一后再修改 `config.m`。

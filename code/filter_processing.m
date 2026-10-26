@@ -78,98 +78,139 @@ end
 
 %% 7. 绘制滤波器频率响应
 
-figResponse = figure('Name', 'Filter Frequency Response');
+plot_style;
 
-subplot(2,1,1);
-plot(responseFreq, responseMagDB, 'b', 'LineWidth', 1);
+% 主频 f0 处因果滤波的相位延迟（用于图中标注）
+[f0Dist, f0RespIdx] = min(abs(responseFreq - f0));
+causalDelayMs = -responsePhase(f0RespIdx) / 360 / f0 * 1000;
+
+figResponse = figure('Name', 'Filter Frequency Response', 'Color', 'w', 'Position', figTall);
+tiledlayout(2, 1, 'TileSpacing', 'loose', 'Padding', 'compact');
+
+nexttile;
+plot(responseFreq, responseMagDB, 'Color', colorOrange, 'LineWidth', lineMain);
+hold on;
+plot(responseFreq, 2 * responseMagDB, 'Color', colorBlue, 'LineWidth', lineMain);
+xline(cutoffFreq, '--', 'Color', colorMuted);
+text(cutoffFreq + 6, -90, sprintf('截止频率 %.0f Hz', cutoffFreq), 'FontName', fontName, 'FontSize', legendFontSize, 'Color', colorMuted);
 grid on;
-xlabel('Frequency / Hz');
-ylabel('Gain / dB');
-title(sprintf('Butterworth Lowpass: Order %d, Cutoff %.0f Hz', filterOrder, cutoffFreq));
+ylabel('增益 / dB');
+title(sprintf('(a) %d 阶 Butterworth 低通滤波器幅频响应', filterOrder));
+lg = legend({'单次滤波 |H(f)|', '零相位滤波 |H(f)|²'}, 'Location', 'northeast');
+styleLegend(lg);
 xlim([0 Fs/2]);
 ylim([-100 5]);
+styleAxes(gca);
 
-subplot(2,1,2);
-plot(responseFreq, responsePhase, 'b', 'LineWidth', 1);
+nexttile;
+plot(responseFreq, responsePhase, 'Color', colorOrange, 'LineWidth', lineMain);
+hold on;
+plot(responseFreq, zeros(size(responseFreq)), '--', 'Color', colorBlue, 'LineWidth', lineMain);
+xline(cutoffFreq, '--', 'Color', colorMuted);
 grid on;
-xlabel('Frequency / Hz');
-ylabel('Phase / degree');
-title('Phase Response');
+xlabel('频率 f / Hz');
+ylabel('相位 / °');
+title(sprintf('(b) 相频响应（因果滤波在 %.0f Hz 处延迟约 %.1f ms）', f0, causalDelayMs));
+lg = legend({'因果滤波 filter', '零相位滤波 filtfilt'}, 'Location', 'southwest');
+styleLegend(lg);
 xlim([0 Fs/2]);
+ylim([-400 60]);
+set(gca, 'YTick', [-360 -270 -180 -90 0]);
+styleAxes(gca);
 
 
 %% 8. 绘制滤波前后时域对比图
 
-figTime = figure('Name', 'Filter Time Domain');
+figTime = figure('Name', 'Filter Time Domain', 'Color', 'w', 'Position', figWide);
+tiledlayout(3, 1, 'TileSpacing', 'loose', 'Padding', 'compact');
 
-subplot(3,1,1);
-plot(t, noisySignal, 'Color', [0.65 0.65 0.65]);
+nexttile;
+plot(t, noisySignal, 'Color', colorGray, 'LineWidth', lineThin);
 hold on;
-plot(t, cleanSignal, 'k', 'LineWidth', 1);
+plot(t, cleanSignal, 'Color', colorInk, 'LineWidth', lineMain);
 grid on;
-xlabel('Time / s');
-ylabel('Amplitude');
-title('Noisy Signal vs Original Signal');
-legend('Noisy', 'Clean');
+ylabel('幅值');
+title('(a) 滤波前：含噪信号与原始信号');
+lg = legend({'含噪信号', '原始信号'}, 'Location', 'northeast', 'NumColumns', 2);
+styleLegend(lg);
 xlim([0 0.2]);
+ylim([-2.2 3.0]);
+set(gca, 'YTick', [-2 -1 0 1 2]);
+styleAxes(gca);
 
-subplot(3,1,2);
-plot(t, filteredCausal, 'b', 'LineWidth', 1);
+nexttile;
+plot(t, cleanSignal, '--', 'Color', colorInk, 'LineWidth', lineThin);
 hold on;
-plot(t, cleanSignal, 'k--');
+plot(t, filteredCausal, 'Color', colorOrange, 'LineWidth', lineMain);
 grid on;
-xlabel('Time / s');
-ylabel('Amplitude');
-title('Causal Filter (filter): Phase Delay');
-legend('Filtered', 'Clean');
+ylabel('幅值');
+title(sprintf('(b) 因果滤波 filter：输出滞后约 %.1f ms', causalDelayMs));
+lg = legend({'原始信号', '因果滤波输出'}, 'Location', 'northeast', 'NumColumns', 2);
+styleLegend(lg);
 xlim([0 0.2]);
+ylim([-1.6 2.3]);
+set(gca, 'YTick', [-1 0 1]);
+styleAxes(gca);
 
-subplot(3,1,3);
-plot(t, filteredSignal, 'r', 'LineWidth', 1);
+nexttile;
+plot(t, cleanSignal, '--', 'Color', colorInk, 'LineWidth', lineThin);
 hold on;
-plot(t, cleanSignal, 'k--');
+plot(t, filteredSignal, 'Color', colorBlue, 'LineWidth', lineMain);
 grid on;
-xlabel('Time / s');
-ylabel('Amplitude');
-title('Zero-Phase Filter (filtfilt)');
-legend('Filtered', 'Clean');
+xlabel('时间 t / s');
+ylabel('幅值');
+title('(c) 零相位滤波 filtfilt：输出与原始信号相位一致');
+lg = legend({'原始信号', '零相位滤波输出'}, 'Location', 'northeast', 'NumColumns', 2);
+styleLegend(lg);
 xlim([0 0.2]);
+ylim([-1.6 2.3]);
+set(gca, 'YTick', [-1 0 1]);
+styleAxes(gca);
 
 
 %% 9. 绘制滤波前后频谱对比图
 
-figSpectrum = figure('Name', 'Filter Spectrum');
+figSpectrum = figure('Name', 'Filter Spectrum', 'Color', 'w', 'Position', figTall);
+tiledlayout(2, 1, 'TileSpacing', 'loose', 'Padding', 'compact');
 
-subplot(2,1,1);
-plot(freqAxisSingle, noisyAmpSingle, 'Color', [0.65 0.65 0.65]);
+nexttile;
+plot(freqAxisSingle, noisyAmpSingle, 'Color', colorGray, 'LineWidth', lineThin);
 hold on;
-plot(freqAxisSingle, filteredAmpSingle, 'r', 'LineWidth', 1);
+plot(freqAxisSingle, filteredAmpSingle, 'Color', colorBlue, 'LineWidth', lineMain);
+xline(cutoffFreq, '--', 'Color', colorMuted);
+text(cutoffFreq + 6, 1.0, sprintf('截止频率 %.0f Hz', cutoffFreq), 'FontName', fontName, 'FontSize', legendFontSize, 'Color', colorMuted);
 grid on;
-xlabel('Frequency / Hz');
-ylabel('Amplitude');
-title('Single-Sided Amplitude Spectrum: Before vs After Filtering');
-legend('Before (Noisy)', 'After (filtfilt)');
+ylabel('幅值');
+title('(a) 滤波前后单边幅度谱（线性坐标）');
+lg = legend({'滤波前（含噪信号）', '零相位滤波后'}, 'Location', 'northeast');
+styleLegend(lg);
 xlim([0 Fs/2]);
+ylim([0 1.15]);
+styleAxes(gca);
 
-subplot(2,1,2);
-plot(freqAxisSingle, 20*log10(max(noisyAmpSingle, 1e-10)), 'Color', [0.65 0.65 0.65]);
+nexttile;
+plot(freqAxisSingle, 20*log10(max(noisyAmpSingle, 1e-10)), 'Color', colorGray, 'LineWidth', lineThin);
 hold on;
-plot(freqAxisSingle, 20*log10(max(causalAmpSingle, 1e-10)), 'b');
-plot(freqAxisSingle, 20*log10(max(filteredAmpSingle, 1e-10)), 'r');
+plot(freqAxisSingle, 20*log10(max(causalAmpSingle, 1e-10)), 'Color', colorOrange, 'LineWidth', lineMain);
+plot(freqAxisSingle, 20*log10(max(filteredAmpSingle, 1e-10)), 'Color', colorBlue, 'LineWidth', lineMain);
+xline(cutoffFreq, '--', 'Color', colorMuted);
 grid on;
-xlabel('Frequency / Hz');
-ylabel('Amplitude / dB');
-title('Spectrum in dB');
-legend('Before (Noisy)', 'Causal (filter)', 'Zero-Phase (filtfilt)', 'Location', 'southeast');
+xlabel('频率 f / Hz');
+ylabel('幅值 / dB');
+title('(b) 滤波前后单边幅度谱（对数坐标）');
+lg = legend({'滤波前（含噪信号）', '因果滤波 filter', '零相位滤波 filtfilt'}, ...
+    'Location', 'northeast', 'NumColumns', 3);
+styleLegend(lg);
 xlim([0 Fs/2]);
-ylim([-100 5]);
+ylim([-100 15]);
+styleAxes(gca);
 
 
 %% 10. 保存所有图片
 
-saveas(figResponse, 'figures/filter/filter_frequency_response.png');
-saveas(figTime, 'figures/filter/filter_time_comparison.png');
-saveas(figSpectrum, 'figures/filter/filter_spectrum_comparison.png');
+exportgraphics(figResponse, 'figures/filter/filter_frequency_response.png', 'Resolution', exportDPI);
+exportgraphics(figTime, 'figures/filter/filter_time_comparison.png', 'Resolution', exportDPI);
+exportgraphics(figSpectrum, 'figures/filter/filter_spectrum_comparison.png', 'Resolution', exportDPI);
 
 fprintf('\n滤波图已保存至：figures/filter/\n');
 
