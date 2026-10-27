@@ -18,7 +18,7 @@
 | 结果评价 | 曾科然 | `result_evaluation.m` | ✓ |
 | 工程整合与图表规范 | 胡西塔尔·努尔兰 | `plot_style.m`、`report/figure_guide.md` | ✓ |
 | 选题报告 | 周民宽 | `report/综合工程设计-1-选题报告.doc` | ✓ |
-| 中期报告 | 曾科然 | `report/综合工程设计-2-中期报告.doc` | ✓ |
+| 中期报告 | 曾科然 | [DOCX 图文版](report/综合工程设计-2-中期报告.docx) / [DOC 兼容版](report/综合工程设计-2-中期报告.doc) | ✓ |
 | 总结报告 | 胡西塔尔·努尔兰 | `report/综合工程设计-3-总结报告.docx` | 待完成 |
 
 ---
