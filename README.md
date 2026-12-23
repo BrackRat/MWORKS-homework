@@ -16,10 +16,11 @@
 | FFT 频谱分析 | 周民宽 | `fft_analysis.m` | ✓ |
 | 数字滤波 | 曾科然 | `filter_processing.m` | ✓ |
 | 结果评价 | 曾科然 | `result_evaluation.m` | ✓ |
+| 补充实验与研究实验 | 胡西塔尔·努尔兰 | `supplementary_experiments.m`、`research_experiments.m`、`validation_experiments.m`、`concept_figures.m`、`report_figures.m` | ✓ |
 | 工程整合与图表规范 | 胡西塔尔·努尔兰 | `plot_style.m`、`report/figure_guide.md` | ✓ |
 | 选题报告 | 周民宽 | `report/综合工程设计-1-选题报告.doc` | ✓ |
 | 中期报告 | 曾科然 | [DOCX 图文版](report/综合工程设计-2-中期报告.docx) / [DOC 兼容版](report/综合工程设计-2-中期报告.doc) | ✓ |
-| 总结报告 | 胡西塔尔·努尔兰 | `report/综合工程设计-3-总结报告.docx` | 待完成 |
+| 总结报告 | 胡西塔尔·努尔兰 | `report/综合工程设计-3-总结报告-初稿.docx` | 初稿，待校对 |
 
 ---
 
@@ -29,10 +30,15 @@
 
 ```matlab
 addpath('code');
-signal_generation    % 已有 data/signal_data.mat 时可跳过
+% signal_generation  % 已有 data/signal_data.mat，不要重新运行
 fft_analysis
 filter_processing
 result_evaluation
+supplementary_experiments
+research_experiments
+validation_experiments
+concept_figures
+report_figures
 ```
 
 > ⚠️ 全组共用同一份 `data/signal_data.mat`，**不要重新生成噪声**。如果只想重画图，从 `fft_analysis` 开始运行即可。
@@ -83,6 +89,32 @@ result_evaluation
 
 截止频率过低会衰减 50 Hz 信号，过高则保留更多噪声。6 阶、60 Hz 在本组数据上最优，但这只针对单条噪声记录，主参数仍保持 4 阶、80 Hz。
 
+**表 3  不同噪声强度下的零相位滤波效果**（每种强度 40 条噪声的平均值）
+
+| 噪声标准差 | 滤波前 SNR / dB | 滤波后 SNR / dB | 提升 / dB |
+|:---:|---:|---:|---:|
+| 0.1 | 16.96 | 24.69 | 7.73 |
+| 0.2 | 10.94 | 19.13 | 8.18 |
+| 0.4 | 4.92 | 13.22 | 8.30 |
+| 0.6 | 1.40 | 9.72 | 8.31 |
+| 0.8 | −1.10 | 7.22 | 8.32 |
+| 1.0 | −3.04 | 5.29 | 8.32 |
+
+- 频谱泄漏：50.5 Hz（非整周期）信号在 ±5 Hz 以外的能量占比，矩形窗为 4.01%，加 Hamming 窗后降至 0.055%。
+- 滤波后相位：50 Hz 处因果滤波相对原始信号偏移 −98.5°，零相位滤波仅 0.1°。
+
+**研究实验：滤波后的误差从哪里来？**
+
+把误差拆成“幅度失真 + 相位错位 + 残余噪声”三部分，得到可以直接计算的误差模型：
+
+- 因果滤波约 98% 的误差来自相位错位。把输出提前 5.4 ms 后，SNR 由 −3.74 dB 升到 12.82 dB（中间 800 点）。
+- 在 30 组参数、每组 100 条噪声的检验中，模型与实验均值最多相差 0.19 dB。
+- 噪声越强，最佳截止频率越低；信号频率由 50 Hz 漂移到 55 Hz 时，4 阶 80 Hz 只损失 0.15 dB，6 阶 60 Hz 损失 3.47 dB。这主要取决于截止频率的余量，与阶数关系不大。
+- 各滤波器在 80 Hz 处都衰减 3 dB 时，4 阶 IIR 的延迟为 5.5 ms，对齐后 12.8 dB；窗函数法 FIR 达到相近水平约需 14 ms。
+- 换成低频噪声、高频噪声或加入 150 Hz 干扰，模型与实验最多相差 0.38 dB；记录越短，端点影响越大，100 点时相差 0.84 dB。
+
+![误差来源与延迟补偿](figures/research/research_error_budget.png)
+
 每张图的含义见 **[图表阅读指南](report/figure_guide.md)**。
 
 ---
@@ -97,13 +129,21 @@ MWORKS_DSP_Project/
 │   ├─ fft_analysis.m        # 02 FFT 频谱分析（幅度谱、相位谱、Hamming 加窗）
 │   ├─ filter_processing.m   # 03 Butterworth 设计，因果 / 零相位滤波
 │   ├─ result_evaluation.m   # 04 SNR / MSE 评价与参数对比
+│   ├─ supplementary_experiments.m  # 05 补充实验：噪声强度、频谱泄漏、滤波后相位
+│   ├─ research_experiments.m  # 06 研究实验：误差分解、模型检验、稳健性、延迟权衡
+│   ├─ validation_experiments.m  # 07 验证实验：输入检查、噪声类型、记录长度、功率谱
+│   ├─ concept_figures.m     # 08 报告用概念图
+│   ├─ report_figures.m      # 09 报告用合并图
 │   └─ plot_style.m          # 全组统一绘图风格
 ├─ data/                     # 各模块输出的 .mat 数据，见第 6 节
 ├─ figures/
 │   ├─ signal/               # 1 张：时域波形
 │   ├─ spectrum/             # 4 张：幅度谱、局部放大、相位谱、加窗
 │   ├─ filter/               # 3 张：频率响应、时域对比、频谱对比
-│   └─ evaluation/           # 3 张：指标柱状图、误差对比、参数对比
+│   ├─ evaluation/           # 3 张：指标柱状图、误差对比、参数对比
+│   ├─ supplement/           # 3 张：噪声强度、频谱泄漏、滤波后相位谱
+│   ├─ research/             # 6 张：研究路线、向量示意、误差来源、模型检验、适用范围、滤波器选择
+│   └─ report/               # 4 张：总结报告使用的合并图
 ├─ report/                   # 选题 / 中期 / 总结报告与图表阅读指南
 └─ README.md
 ```
@@ -120,6 +160,9 @@ MWORKS_DSP_Project/
 | `fft_results.mat` | `fft_analysis` | `freqAxisSingle`、`cleanAmpSingle`、`noisyAmpSingle`、`windowedAmpSingle`、`cleanPhaseSingle`、`noisyPhaseSingle`、`hammingWin`、`cleanPeakFreq` |
 | `filter_results.mat` | `filter_processing` | `b`、`a`、`filterPoles`、`filteredSignal`（零相位，主要结果）、`filteredCausal`、`filteredAmpSingle`、`responseFreq`、`responseMagDB`、`responsePhase` |
 | `evaluation_results.mat` | `result_evaluation` | `snrBefore`、`snrAfter`、`snrCausal`、`mseBefore`、`mseAfter`、`mseCausal`、`snrTable`（行：阶数，列：截止频率） |
+| `supplement_results.mat` | `supplementary_experiments` | `noiseList`、`noiseSnrIn`、`noiseSnrOut`、`noiseSnrStd`、`noiseSnrGain`、`leakRectRatio`、`leakHammingRatio`、`filteredPhaseSingle`、`shiftCausal`、`shiftZero` |
+| `research_results.mat` | `research_experiments` | `budgetTheory`、`lagMs`、`snrLag`、`snrModel`、`snrTrialMean`、`bestCutoffModel`、`driftTrial`、`firDelay`、`firSnr`、`iirDelay`、`iirSnr`、`firDesign`、`hFir33`、`iirTrial` |
+| `validation_results.mat` | `validation_experiments` | `colorModel`、`colorTrial`、`lengthList`、`lengthTrial`、`lengthModel`、`welchFreq`、`psdNoisy`、`psdOut`、`highDrop`、`pairDiff`、`altDrift` |
 
 ---
 
